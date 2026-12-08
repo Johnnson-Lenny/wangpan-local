@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>管理后台 · 局域网加密网盘</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/admin">
+        <div class="brand-icon" aria-hidden="true">⚙</div>
+        <div class="brand-text">
+          <h1>网盘管理后台</h1>
+          <p>仅限管理员访问 · 文件管理 &amp; uploadfiles 全盘内容扫描</p>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <span class="badge badge-primary" id="admin-user-badge">管理员：—</span>
+        <a class="btn btn-sm" href="/">← 返回网盘首页</a>
+        <button class="btn btn-sm" id="btn-open-pass-modal" type="button">🔑 修改密码</button>
+        <button class="btn btn-danger btn-sm" id="btn-logout" type="button">退出登录</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Summary -->
+    <section class="kpi-grid" aria-label="服务器文件概览">
+      <div class="kpi-card">
+        <div class="kpi-label">服务器加密文件数</div>
+        <div class="kpi-value" id="kpi-files">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">原始文件总大小</div>
+        <div class="kpi-value" id="kpi-size">0 B</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">已索引全文文档数</div>
+        <div class="kpi-value" id="kpi-indexed">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">最近全盘扫描时间</div>
+        <div class="kpi-value" id="kpi-last-scan" style="font-size: 0.95rem; margin-top: 10px;">尚未扫描</div>
+      </div>
+    </section>
+
+    <!-- Full-Disk Scan Card -->
+    <section class="card" aria-label="全盘扫描控制">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">🛰 uploadfiles 全盘内容扫描</h2>
+          <p class="card-subtitle">
+            扫描服务器 <code>uploadfiles</code> 目录下的全部文件，自动解密提取文本与 Office（.docx/.xlsx/.pptx）正文内容，供前台网盘搜索框进行关键词与标题检索。
+          </p>
+        </div>
+        <button class="btn btn-primary" id="btn-scan" type="button">🚀 立即执行全盘扫描</button>
+      </div>
+
+      <div class="scan-banner" id="scan-report">
+        <span id="scan-status-text">点击右上角按钮即可扫描服务器 uploadfiles 文件夹并更新全文搜索索引。</span>
+      </div>
+    </section>
+
+    <!-- File Management Table -->
+    <section class="card" aria-label="后台文件管理">
+      <div class="table-toolbar">
+        <div>
+          <h2 class="card-title">📂 后台文件列表</h2>
+          <p class="card-subtitle">支持按文件名、提取码、大小、上传时间、下载次数排序，以及直接解密下载或彻底删除</p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <input
+            type="search"
+            id="admin-filter"
+            class="text-input"
+            placeholder="筛选文件名或提取码…"
+            style="padding: 8px 12px; font-size: 0.85rem; width: 200px;"
+          />
+          <select id="admin-sort-select" class="select-input" style="padding: 8px 10px; font-size: 0.85rem;" aria-label="排序字段">
+            <option value="uploadedAt">按上传时间</option>
+            <option value="originalName">按文件名</option>
+            <option value="size">按文件大小</option>
+            <option value="downloads">按下载次数</option>
+            <option value="code">按提取码</option>
+          </select>
+          <button class="btn btn-sm" id="admin-order-btn" type="button" title="切换升序/降序">↓ 降序</button>
+          <button class="btn btn-sm" id="btn-refresh" type="button">🔄 刷新</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="sortable" data-sort="originalName">文件名 <span class="sort-mark"></span></th>
+              <th class="sortable" data-sort="code">提取码 <span class="sort-mark"></span></th>
+              <th class="sortable" data-sort="size">文件大小 <span class="sort-mark"></span></th>
+              <th class="sortable" data-sort="uploadedAt">上传时间 <span class="sort-mark"></span></th>
+              <th class="sortable" data-sort="downloads">下载次数 <span class="sort-mark"></span></th>
+              <th>索引状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="files-tbody">
+            <tr>
+              <td colspan="7" class="empty-state">正在加载文件列表…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Change Password Modal -->
+  <div class="modal-backdrop" id="pass-modal" role="dialog" aria-modal="true" aria-labelledby="pass-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="pass-modal-title">🔑 修改管理员密码</h3>
+        <button class="modal-close" id="pass-close" type="button" aria-label="关闭修改密码弹窗">×</button>
+      </div>
+      <form id="pass-form" style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="form-field">
+          <label for="pass-current">当前密码</label>
+          <input type="password" id="pass-current" class="text-input" required />
+        </div>
+        <div class="form-field">
+          <label for="pass-new">新密码（至少 6 位）</label>
+          <input type="password" id="pass-new" class="text-input" minlength="6" required />
+        </div>
+        <div class="form-field">
+          <label for="pass-confirm">确认新密码</label>
+          <input type="password" id="pass-confirm" class="text-input" minlength="6" required />
+        </div>
+        <div class="alert" id="pass-alert" role="alert"></div>
+        <button class="btn btn-primary" type="submit">保存新密码</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

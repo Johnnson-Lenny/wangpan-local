@@ -1,0 +1,12 @@
+{
+  "name": "wangpan-local-server",
+  "version": "1.0.0",
+  "description": "Zero-dependency LAN cloud drive server with AES-256-GCM encryption, 6-letter extraction codes, admin console, and full-disk content scanner.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

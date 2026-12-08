@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>局域网加密网盘 · Wangpan Local</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <div class="brand-icon" aria-hidden="true">☁</div>
+        <div class="brand-text">
+          <h1>局域网加密网盘</h1>
+          <p>AES-256-GCM 服务端加密存储 · 6位字母提取码</p>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <div class="server-pill" title="当前连接的局域网服务器">
+          <span class="dot-online"></span>
+          <span>服务器：<strong id="server-addr">连接中…</strong></span>
+        </div>
+        <button class="btn" id="btn-admin-entry" type="button">🔐 管理员登录</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid-2">
+      <!-- Upload Card -->
+      <section class="card" aria-label="上传文件">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">📤 上传文件</h2>
+            <p class="card-subtitle">自动加密存入服务器 <code>uploadfiles</code> 目录并生成 6 位字母提取码</p>
+          </div>
+          <span class="badge badge-success">AES-256-GCM</span>
+        </div>
+
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="拖拽文件到此处或点击选择文件上传">
+          <div class="dropzone-icon" aria-hidden="true">📁</div>
+          <div class="dropzone-title">拖拽文件到此处，或点击选择文件</div>
+          <div class="dropzone-hint" id="upload-limit-text">支持多文件连续上传 · 服务端自动加密落盘</div>
+          <input type="file" id="file-input" multiple hidden />
+        </div>
+
+        <div class="progress-box" id="progress-box">
+          <div class="progress-meta">
+            <span id="progress-label">正在加密上传…</span>
+            <span id="progress-pct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="upload-results" id="upload-results" aria-live="polite"></div>
+      </section>
+
+      <!-- Download by Extraction Code Card -->
+      <section class="card" aria-label="提取码下载">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">📥 提取码下载</h2>
+            <p class="card-subtitle">输入 6 位英文字母提取码，从服务器实时解密下载</p>
+          </div>
+          <span class="badge badge-primary">6位字母提取码</span>
+        </div>
+
+        <form class="code-form" id="download-form">
+          <div class="code-input-wrap">
+            <input
+              type="text"
+              id="code-input"
+              class="code-input"
+              maxlength="6"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="ABCDEF"
+              aria-label="6位字母提取码"
+            />
+          </div>
+
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn" id="btn-check-code" type="button" style="flex: 1;">🔎 查询文件信息</button>
+            <button class="btn btn-primary" id="btn-download-code" type="submit" style="flex: 1;">⬇ 解密并下载</button>
+          </div>
+
+          <div class="alert alert-error" id="download-error" role="alert"></div>
+
+          <div class="preview-box" id="download-preview">
+            <div class="preview-row">
+              <strong id="preview-name">文件名</strong>
+              <span class="badge badge-success">校验通过</span>
+            </div>
+            <div class="result-meta" id="preview-meta"></div>
+            <div>
+              <button class="btn btn-primary btn-sm" id="btn-confirm-download" type="button">立即解密下载</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- Keyword & Title Search Card -->
+    <section class="card" aria-label="文件检索">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">🔍 全盘文件检索（标题 & 内容关键词）</h2>
+          <p class="card-subtitle">支持按文件名标题与后台全盘扫描后的文档正文关键词检索</p>
+        </div>
+        <div class="scope-tabs" role="group" aria-label="检索范围">
+          <button class="scope-btn active" data-scope="all" type="button">全部</button>
+          <button class="scope-btn" data-scope="title" type="button">仅标题</button>
+          <button class="scope-btn" data-scope="content" type="button">仅正文关键词</button>
+        </div>
+      </div>
+
+      <form class="search-bar" id="search-form">
+        <input
+          type="search"
+          id="search-input"
+          class="text-input"
+          placeholder="输入文件名标题或文件内容关键词（支持空格分隔多关键词）…"
+          aria-label="搜索关键词或文件标题"
+        />
+        <button class="btn btn-primary" id="btn-search" type="submit">搜索</button>
+      </form>
+
+      <div class="search-status" id="search-status">输入关键词后点击搜索即可查找服务器中的文件。</div>
+      <div class="search-results" id="search-results"></div>
+    </section>
+  </main>
+
+  <!-- Admin Login Modal -->
+  <div class="modal-backdrop" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="login-modal-title">🔐 管理员登录</h3>
+        <button class="modal-close" id="login-close" type="button" aria-label="关闭登录弹窗">×</button>
+      </div>
+
+      <form id="login-form" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-field">
+          <label for="login-user">管理员用户名</label>
+          <input type="text" id="login-user" class="text-input" autocomplete="username" value="admin" required />
+        </div>
+        <div class="form-field">
+          <label for="login-pass">管理员密码</label>
+          <input type="password" id="login-pass" class="text-input" autocomplete="current-password" placeholder="请输入管理员密码" required />
+        </div>
+        <div class="alert alert-error" id="login-error" role="alert"></div>
+        <button class="btn btn-primary" id="btn-login-submit" type="submit">登录并进入管理后台</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
